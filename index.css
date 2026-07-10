@@ -1,0 +1,17 @@
+html, body {
+    height: 100%;
+    margin: 0;
+    background: white;
+    overflow: hidden;
+}
+
+body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#mazeCanvas {
+    background: white;
+    display: block;
+}

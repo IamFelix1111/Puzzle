@@ -1,0 +1,17 @@
+{
+  "name": "puzzle",
+  "version": "1.0.0",
+  "description": "Puzzle",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "electron ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^43.0.0"
+  }
+}
