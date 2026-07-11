@@ -1,35 +1,66 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, Menu } = require('electron');
+const config = require('./config');
 
-// const filepath = 'index.html';
-const url = 'http://localhost:63342/puzzle/index.html?_ijt=87kuega2bqnfd2maqqcfq4q28k&_ij_reload=RELOAD_ON_SAVE';
+let win;
 
-function createWindow() {
-  const win = new BrowserWindow({
-    width: 600,
-    height: 600,
-    webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false
+async function createWindow() {
+  win = new BrowserWindow(config.browser);
+
+  win.webContents.once('did-finish-load', () =>
+    win.webContents.send('init-config', config.renderer)
+  );
+
+  // Promise.try(win.removeMenu.bind(win)).catch(console.error);
+
+  win.loadFile(config.filepath)
+      .then(() => console.log('File loaded successfully.'))
+      .catch(console.error);
+  // win.loadURL(url)
+  //     .then(() => console.log('URL loaded successfully.'))
+  //     .catch(console.error);
+
+  win.webContents.openDevTools();
+
+  win.webContents.debugger.attach('1.3');
+  await win.webContents.debugger.sendCommand('Runtime.enable');
+  win.webContents.debugger.on('message', (event, method, params) => {
+    if (method === 'Runtime.consoleAPICalled') {
+      console.log('Renderer: %s: ', params.type);
+      console.log(...(params.args.map(a => a.value)));
     }
   });
 
-  Promise.try(win.removeMenu).catch(console.error);
-
-  // win.loadFile(filepath)
-  //     .then(() => console.log('Window loaded successfully.'))
-  //     .catch(console.error);
-
-  win.loadURL(url)
-      .then(() => console.log('Window loaded successfully.'))
-      .catch(console.error);
+  win.on('closed', () => win = null);
 }
 
-app.on('ready', createWindow);
+function createMenu() {
+  const template = [
+      {
+        label: 'Regenerate',
+        click() {
+          win.webContents.send('regenerate');
+        },
+      },
+  ];
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+app.whenReady()
+    .then(() => createWindow()
+        .then(createMenu)
+        .then(() => console.log('Window created successfully.'))
+        .catch(console.error))
+    .catch(console.error);
 
 app.on('window-all-closed', function on_window_all_closed() {
   if (process.platform !== 'darwin') app.quit();
 });
 
 app.on('activate', function onactivate() {
-  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  if (BrowserWindow.getAllWindows().length === 0)
+    createWindow()
+        .then(createMenu)
+        .then(() => console.log('Window created successfully.'))
+        .catch(console.error);
 });
