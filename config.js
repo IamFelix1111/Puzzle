@@ -1,5 +1,6 @@
 module.exports = {
     filepath: 'index.html',
+    openDevTools: false,
     browser: {
         width: 630,
         height: 630,
@@ -16,6 +17,7 @@ module.exports = {
         },
         puzzle: {
             size: 20,
+            rootCount: 5,
         },
         render: {
             backgroundColor: 'white',

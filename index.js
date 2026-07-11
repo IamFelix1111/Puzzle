@@ -4,6 +4,7 @@ const canvas = document.getElementById(config.canvas.id);
 const ctx = canvas.getContext('2d');
 let blocksize;
 let conn = [];
+let trees_parent = [];
 
 function render_full() {
     ctx.fillStyle = config.render.backgroundColor;
@@ -50,6 +51,16 @@ function render_all() {
     ctx.stroke();
 }
 
+function getIndex(node) {
+    return node.x * config.puzzle.size + node.y;
+}
+
+function getNeighbors(node) {
+    return conn.filter(value => (value.start.x === node.x && value.start.y === node.y)
+        || (value.end.x === node.x && value.end.y === node.y))
+        .map(value => (value.start.x === node.x && value.start.y === node.y) ? value.end : value.start);
+}
+
 function generatePuzzle() {
     let could_conn = [];
     for (let x = 0; x < config.puzzle.size; x++)
@@ -79,10 +90,11 @@ function generatePuzzle() {
         }
         return root;
     }
+    conn = [];
     while(could_conn.length > 0) {
         let this_conn = could_conn[Math.floor(Math.random() * could_conn.length)];
-        let start_index = this_conn.start.x * config.puzzle.size + this_conn.start.y;
-        let end_index = this_conn.end.x * config.puzzle.size + this_conn.end.y;
+        let start_index = getIndex(this_conn.start);
+        let end_index = getIndex(this_conn.end);
         if (find(start_index) !== find(end_index)) {
             (function union(a, b) {
                 a = find(a);
@@ -106,10 +118,42 @@ function generatePuzzle() {
         could_conn.splice(could_conn.indexOf(this_conn), 1);
     }
     render_all();
+    trees_parent = [];
+    for (let i = 0; i < config.puzzle.rootCount; i++) {
+        let root;
+        while (true) {
+            root = {
+                x: Math.floor(Math.random() * config.puzzle.size),
+                y: Math.floor(Math.random() * config.puzzle.size)
+            }
+            let neighborCount = getNeighbors(root).length;
+            if(neighborCount !== 4 && (neighborCount !== 2
+                ||(root.x !== 0 && root.y !== 0
+                    && root.x !== config.puzzle.size - 1
+                    && root.y !== config.puzzle.size - 1
+            ))) break;
+        }
+        let tree_parent = new Int32Array(config.puzzle.size * config.puzzle.size);
+        (function dfs(this_node)
+        {
+            for (let next_node of getNeighbors(this_node)) {
+                if (next_node.x === this_node.x && next_node.y === this_node.y) continue;
+                tree_parent[getIndex(next_node)] = this_node;
+                dfs(next_node);
+            }
+        })(root);
+        trees_parent.push(tree_parent);
+    }
+}
+
+function swapPuzzle() {
+
 }
 
 window.onRegenerate = onRegenerate;
 window.onRegenerate(generatePuzzle);
+window.onSwap = onSwap;
+window.onSwap(swapPuzzle);
 
 window.onresize = function onresize() {
     blocksize = Math.floor(Math.min(innerWidth, innerHeight)

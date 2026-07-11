@@ -19,7 +19,8 @@ async function createWindow() {
   //     .then(() => console.log('URL loaded successfully.'))
   //     .catch(console.error);
 
-  win.webContents.openDevTools();
+  if (config.openDevTools)
+    win.webContents.openDevTools();
 
   win.webContents.debugger.attach('1.3');
   await win.webContents.debugger.sendCommand('Runtime.enable');
@@ -35,14 +36,20 @@ async function createWindow() {
 
 function createMenu() {
   const template = [
-      {
-        label: 'Regenerate',
-        click() {
-          win.webContents.send('regenerate');
-        },
+    {
+      label: 'Regenerate',
+      click() {
+        win.webContents.send('regenerate');
       },
+    },
+    {
+      label: 'Swap',
+      click() {
+        win.webContents.send('swap');
+      },
+    },
   ];
-
+  template[0].click = template[0].click.bind(template[0]);
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
