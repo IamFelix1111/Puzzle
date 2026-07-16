@@ -1,6 +1,6 @@
-module.exports = {
+try { module.exports ={
     filepath: 'index.html',
-    openDevTools: false,
+    openDevTools: true,
     browser: {
         width: 630,
         height: 630,
@@ -11,18 +11,21 @@ module.exports = {
             contextIsolation: true,
         },
     },
-    renderer: {
-        canvas: {
-            id: 'mazeCanvas',
-        },
-        puzzle: {
-            size: 20,
-            rootCount: 5,
-        },
-        render: {
-            backgroundColor: 'white',
-            lineColor: 'black',
-            lineWidth: 2,
-        },
-    }
-};
+};}
+catch (ReferenceError) {  }
+
+try { window.config = {
+    canvas: {
+        id: 'mazeCanvas',
+    },
+    puzzle: {
+        size: 20,
+        swapCount: 5,
+    },
+    render: {
+        backgroundColor: 'white',
+        lineColor: 'black',
+        lineWidth: 2,
+    },
+};}
+catch (ReferenceError) {  }
