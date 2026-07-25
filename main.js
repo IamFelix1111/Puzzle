@@ -1,71 +1,67 @@
 try {
-  const {app, BrowserWindow, Menu} = require('electron');
-  const config = require('./config');
+    const {app, BrowserWindow, Menu} = require('electron');
+    const config = require('./config');
 
-  let win;
+    let win;
 
-  async function createWindow() {
-    win = new BrowserWindow(config.browser);
+    async function createWindow() {
+        win = new BrowserWindow(config.browser);
 
-    // Promise.try(win.removeMenu.bind(win)).catch(console.error);
+        // Promise.try(win.removeMenu.bind(win)).catch(console.error);
 
-    win.loadFile(config.filepath)
-        .then(() => console.log('File loaded successfully.'))
+        win.loadFile(config.filepath)
+            .then(() => console.log('File loaded successfully.'))
+            .catch(console.error);
+
+        if (config.openDevTools)
+            win.webContents.openDevTools();
+
+        win.webContents.debugger.attach('1.3');
+        await win.webContents.debugger.sendCommand('Runtime.enable');
+        win.webContents.debugger.on('message', (event, method, params) => {
+            if (method === 'Runtime.consoleAPICalled') {
+                console.log('Renderer: %s: ', params.type);
+                console.dir(...params.args);
+            }
+        });
+
+        win.on('closed', () => win = null);
+    }
+
+    function createMenu() {
+        const template = [
+            {
+                label: 'Regenerate',
+                click() {
+                    win.webContents.send('regenerate');
+                },
+            },
+            {
+                label: 'Swap',
+                click() {
+                    win.webContents.send('swap');
+                },
+            },
+        ];
+        Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+    }
+
+    app.whenReady()
+        .then(() =>
+            createWindow()
+                .then(createMenu)
+                .catch(console.error))
         .catch(console.error);
-    // win.loadURL(url)
-    //     .then(() => console.log('URL loaded successfully.'))
-    //     .catch(console.error);
 
-    if (config.openDevTools)
-      win.webContents.openDevTools();
-
-    win.webContents.debugger.attach('1.3');
-    await win.webContents.debugger.sendCommand('Runtime.enable');
-    win.webContents.debugger.on('message', (event, method, params) => {
-      if (method === 'Runtime.consoleAPICalled') {
-        console.log('Renderer: %s: ', params.type);
-        console.log(...(params.args.map(a => a.value)));
-      }
+    app.on('window-all-closed', function on_window_all_closed() {
+        if (process.platform !== 'darwin') app.quit();
     });
 
-    win.on('closed', () => win = null);
-  }
-
-  function createMenu() {
-    const template = [
-      {
-        label: 'Regenerate',
-        click() {
-          win.webContents.send('regenerate');
-        },
-      },
-      {
-        label: 'Swap',
-        click() {
-          win.webContents.send('swap');
-        },
-      },
-    ];
-    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
-  }
-
-  app.whenReady()
-      .then(() => createWindow()
-          .then(createMenu)
-          .then(() => console.log('Window created successfully.'))
-          .catch(console.error))
-      .catch(console.error);
-
-  app.on('window-all-closed', function on_window_all_closed() {
-    if (process.platform !== 'darwin') app.quit();
-  });
-
-  app.on('activate', function onactivate() {
-    if (BrowserWindow.getAllWindows().length === 0)
-      createWindow()
-          .then(createMenu)
-          .then(() => console.log('Window created successfully.'))
-          .catch(console.error);
-  });
+    app.on('activate', function onactivate() {
+        if (BrowserWindow.getAllWindows().length === 0)
+            createWindow()
+                .then(createMenu)
+                .catch(console.error);
+    });
 }
 catch (err) { console.error(err); }

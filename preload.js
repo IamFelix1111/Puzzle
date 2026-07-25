@@ -1,5 +1,5 @@
 try {
-    const {contextBridge, ipcRenderer} = require('electron');
+    const { contextBridge, ipcRenderer } = require('electron');
 
     contextBridge.exposeInMainWorld('onRegenerate', callback =>
         ipcRenderer.on('regenerate', (_, data) => callback(data))
