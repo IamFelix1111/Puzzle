@@ -148,70 +148,66 @@ function generatePuzzle() {
         if (!joinTable[si].includes(ei)) joinTable[si].push(ei);
         if (!joinTable[ei].includes(si)) joinTable[ei].push(si);
     }
-    renderAll();
 }
 
+/** 算法：原点偏移：选择一个有未连接边的结点作为原点，将其中一条未连接边的点作为新原点，
+ * 删除新原点到旧原点路径上的第一条边，连接旧原点与新原点 */
 function swapPuzzle() {
+    const total = config.puzzle.size * config.puzzle.size;
     for (let i = 0; i < config.puzzle.swapCount; i++) {
-        let thisNode;
-        let res;
+        let origin;
+        let unconnected = [];
         do {
-            thisNode = Math.floor(Math.random() * config.puzzle.size * config.puzzle.size);
-            const node = Node(thisNode);
-            res = 0;
-            if (node.x > 0) res++;
-            if (node.x < config.puzzle.size - 1) res++;
-            if (node.y > 0) res++;
-            if (node.y < config.puzzle.size - 1) res++;
-        } while (res < joinTable[thisNode].length)
-        let possNbs = [];
-        const node = Node(thisNode);
-        if (node.x > 0) possNbs.push(thisNode - config.puzzle.size);
-        if (node.x < config.puzzle.size - 1) possNbs.push(thisNode + config.puzzle.size);
-        if (node.y > 0) possNbs.push(thisNode - 1);
-        if (node.y < config.puzzle.size - 1) possNbs.push(thisNode + 1);
-        const otherNodes = possNbs.filter(n => !joinTable[thisNode].includes(n));
-        const otherNode = otherNodes[Math.floor(Math.random() * otherNodes.length)];
+            origin = Math.floor(Math.random() * total);
+            const n = Node(origin);
+            const poss = [];
+            if (n.x > 0) poss.push(origin - config.puzzle.size);
+            if (n.x < config.puzzle.size - 1) poss.push(origin + config.puzzle.size);
+            if (n.y > 0) poss.push(origin - 1);
+            if (n.y < config.puzzle.size - 1) poss.push(origin + 1);
+            unconnected = poss.filter(p => !joinTable[origin].includes(p));
+        } while (unconnected.length === 0);
 
-        let visited = new Uint8Array(config.puzzle.size * config.puzzle.size);
-        let q = [];
-        let flag = true;
-        visited[thisNode] = 1;
-        for (let nb of joinTable[thisNode]) {
-            visited[nb] = 1;
-            if (nb === otherNode) {
-                flag = false;
-                res = nb;
-                break;
-            }
-            q.push({ node: nb, tar: nb });
-        }
-        while (q.length && flag) {
+        const newOrigin = unconnected[Math.floor(Math.random() * unconnected.length)];
+        const parent = new Int32Array(total);
+        for (let k = 0; k < total; k++) parent[k] = -1;
+        const q = [];
+        q.push(newOrigin);
+        parent[newOrigin] = -2;
+        let found = false;
+        while (q.length && !found) {
             const cur = q.shift();
-            for (const nb of joinTable[cur.node]) {
-                if (visited[nb]) continue;
-                visited[nb] = 1;
-                if (nb === otherNode) {
-                    flag = false;
-                    res = cur.tar;
-                    break;
-                }
-                q.push({ node: nb, tar: cur.tar });
+            for (const nb of joinTable[cur]) {
+                if (parent[nb] !== -1) continue;
+                parent[nb] = cur;
+                if (nb === origin) { found = true; break; }
+                q.push(nb);
             }
         }
 
-        joinTable[thisNode].splice(joinTable[thisNode].indexOf(res), 1);
-        joinTable[res].splice(joinTable[res].indexOf(thisNode), 1);
-        joinTable[otherNode].push(thisNode);
-        joinTable[thisNode].push(otherNode);
+        console.assert(found, 'Not found!');//TODO
+        const firstAlongPath = parent[origin];
+        console.assert(firstAlongPath !== -1 && firstAlongPath !== -2);//TODO
+
+        const idxA = joinTable[origin].indexOf(firstAlongPath);
+        if (idxA !== -1) joinTable[origin].splice(idxA, 1);
+        const idxB = joinTable[firstAlongPath].indexOf(origin);
+        if (idxB !== -1) joinTable[firstAlongPath].splice(idxB, 1);
+
+        if (!joinTable[origin].includes(newOrigin)) joinTable[origin].push(newOrigin);
+        if (!joinTable[newOrigin].includes(origin)) joinTable[newOrigin].push(origin);
     }
-    renderAll();
 }
 
 window.onRegenerate = onRegenerate;//TODO
-window.onRegenerate(generatePuzzle);
+window.onRegenerate(() => Promise.try(generatePuzzle)
+    .then(renderAll)
+    .catch(console.error));
+
 window.onSwap = onSwap;//TODO
-window.onSwap(swapPuzzle);
+window.onSwap(() => Promise.try(swapPuzzle)
+    .then(renderAll)
+    .catch(console.error));
 
 function adjustSize() {
     blocksize = Math.floor(
@@ -230,7 +226,8 @@ window.onresize = function onresize() {
 window.onload = function onload() {
     canvas = document.getElementById(config.canvas.id);
     ctx = canvas.getContext('2d');
-    adjustSize();
     document.body.style.backgroundColor = config.render.backgroundColor;
+    adjustSize();
     generatePuzzle();
+    renderAll();
 };
