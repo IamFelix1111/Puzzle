@@ -7,7 +7,9 @@ try {
     async function createWindow() {
         win = new BrowserWindow(config.browser);
 
-        // Promise.try(win.removeMenu.bind(win)).catch(console.error);
+        if (config.removeMenu)
+            Promise.try(win.removeMenu.bind(win))
+                .catch(console.error);
 
         win.loadFile(config.filepath)
             .then(() => console.log('File loaded successfully.'))
@@ -16,12 +18,11 @@ try {
         if (config.openDevTools)
             win.webContents.openDevTools();
 
-        win.webContents.debugger.attach('1.3');
-        await win.webContents.debugger.sendCommand('Runtime.enable');
-        win.webContents.debugger.on('message', (event, method, params) => {
-            if (method === 'Runtime.consoleAPICalled') {
-                console.log('Renderer: %s: ', params.type);
-                console.dir(...params.args);
+        win.webContents.on('console-message', (event, level, message, line, sourceId) => {
+            if (level && typeof level === 'object') {
+                console.log(`Renderer [${level.level}]: ${level.message} (${level.sourceId}:${level.lineNumber})`);
+            } else {
+                console.log(`Renderer [${level}]: ${message} (${sourceId}:${line})`);
             }
         });
 

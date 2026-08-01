@@ -1,5 +1,6 @@
-try { module.exports ={
+if (typeof module !== 'undefined') module.exports = {
     filepath: 'index.html',
+    removeMenu: false,
     openDevTools: true,
     browser: {
         width: 630,
@@ -11,10 +12,9 @@ try { module.exports ={
             contextIsolation: true,
         },
     },
-};}
-catch (ReferenceError) {  }
+};
 
-try { window.config = {
+if (typeof window !== 'undefined') window.config = {
     canvas: {
         id: 'mazeCanvas',
     },
@@ -27,5 +27,4 @@ try { window.config = {
         lineColor: 'black',
         lineWidth: 2,
     },
-};}
-catch (ReferenceError) {  }
+};
