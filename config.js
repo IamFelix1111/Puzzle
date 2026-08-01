@@ -19,7 +19,8 @@ if (typeof window !== 'undefined') window.config = {
         id: 'mazeCanvas',
     },
     puzzle: {
-        size: 20,
+        height: 20,
+        width: 20,
         swapCount: 5,
     },
     render: {
