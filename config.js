@@ -22,6 +22,10 @@ if (typeof window !== 'undefined') window.config = {
         height: 20,
         width: 20,
         swapCount: 5,
+        swapInterval: 2000,
+        swapAnimation: {
+            duration: 1000,
+        },
     },
     render: {
         backgroundColor: 'white',

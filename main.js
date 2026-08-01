@@ -8,8 +8,12 @@ try {
         win = new BrowserWindow(config.browser);
 
         if (config.removeMenu)
-            Promise.try(win.removeMenu.bind(win))
-                .catch(console.error);
+            try {
+                win.removeMenu.bind(win);
+            }
+            catch (err) {
+                console.error(err);
+            }
 
         win.loadFile(config.filepath)
             .then(() => console.log('File loaded successfully.'))
