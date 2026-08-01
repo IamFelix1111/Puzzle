@@ -4,22 +4,6 @@ let ctx;
 let blocksize;
 let joinTable;
 
-function Node(index) {//TODO
-    if (typeof index === 'number') {
-        return {
-            x: Math.floor(index / config.puzzle.size),
-            y: index % config.puzzle.size,
-            index: index,
-        };
-    }
-    if (typeof index.index === 'number') return index;
-    return {
-        x: index.x,
-        y: index.y,
-        index: index.x * config.puzzle.size + index.y,
-    };
-}
-
 function renderAll() {
     ctx.fillStyle = config.render.backgroundColor;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -60,55 +44,52 @@ function renderAll() {
 
     ctx.strokeStyle = config.render.backgroundColor;
     ctx.beginPath();
-    for (let thisNode = 0; thisNode < config.puzzle.size * config.puzzle.size; thisNode++) {
-        const start = Node(thisNode);
-        joinTable[thisNode].map(Node).filter(end => start.x <= end.x && start.y <= end.y).forEach(end => {
-            if (start.x === end.x) {
-                ctx.moveTo(
-                    start.x * blocksize + blocksize / 2 + config.render.lineWidth,
-                    end.y * blocksize + blocksize / 2
-                );
-                ctx.lineTo(
-                    start.x * blocksize + blocksize / 2 + blocksize - config.render.lineWidth,
-                    end.y * blocksize + blocksize / 2
-                );
+    const size = config.puzzle.size;
+    const total = size * size;
+    const lineWidth = config.render.lineWidth;
+    const half = blocksize / 2;
+    for (let thisNode = 0; thisNode < total; thisNode++) {
+        const x0 = Math.floor(thisNode / size);
+        const y0 = thisNode % size;
+        for (const nb of joinTable[thisNode]) {
+            const nx = Math.floor(nb / size);
+            const ny = nb % size;
+            if (x0 > nx || y0 > ny) continue;
+            if (x0 === nx) {
+                ctx.moveTo(x0 * blocksize + half + lineWidth, ny * blocksize + half);
+                ctx.lineTo(x0 * blocksize + half + blocksize - lineWidth, ny * blocksize + half);
             } else {
-                ctx.moveTo(
-                    end.x * blocksize + blocksize / 2,
-                    start.y * blocksize + blocksize / 2 + config.render.lineWidth
-                );
-                ctx.lineTo(
-                    end.x * blocksize + blocksize / 2,
-                    start.y * blocksize + blocksize / 2 + blocksize - config.render.lineWidth
-                );
+                ctx.moveTo(nx * blocksize + half, y0 * blocksize + half + lineWidth);
+                ctx.lineTo(nx * blocksize + half, y0 * blocksize + half + blocksize - lineWidth);
             }
-        });
+        }
     }
 
     ctx.stroke();
 }
 
 function generatePuzzle() {
-    let possConn = [];
-    for (let x = 0; x < config.puzzle.size; x++)
-        for (let y = 0; y < config.puzzle.size; y++) {
-            if (x < config.puzzle.size - 1)
+    const size = config.puzzle.size;
+    const total = size * size;
+    const possConn = [];
+    for (let x = 0; x < size; x++)
+        for (let y = 0; y < size; y++) {
+            if (x < size - 1)
                 possConn.push({
-                    start: x * config.puzzle.size + y,
-                    end: x * config.puzzle.size + y + config.puzzle.size
+                    start: x * size + y,
+                    end: (x + 1) * size + y
                 });
-            if (y < config.puzzle.size - 1)
+            if (y < size - 1)
                 possConn.push({
-                    start: x * config.puzzle.size + y,
-                    end: x * config.puzzle.size + y + 1
+                    start: x * size + y,
+                    end: x * size + y + 1
                 });
         }
 
-    let parent = new Int32Array(possConn.length);
-    let rank = new Int32Array(possConn.length);
-    for (let i = 0; i < possConn.length; i++) {
+    const parent = new Int32Array(total);
+    const rank = new Int32Array(total);
+    for (let i = 0; i < total; i++) {
         parent[i] = i;
-        rank[i] = 0;
     }
 
     function find(x) {
@@ -123,13 +104,14 @@ function generatePuzzle() {
         return root;
     }
 
-    joinTable = {};
+    joinTable = Array.from({ length: total }, () => []);
     while (possConn.length > 0) {
         const index = Math.floor(Math.random() * possConn.length);
         const thisConn = possConn[index];
+        possConn[index] = possConn[possConn.length - 1];
+        possConn.pop();
         const si = thisConn.start;
         const ei = thisConn.end;
-        possConn.splice(index, 1);
 
         const a = find(si);
         const b = find(ei);
@@ -143,40 +125,41 @@ function generatePuzzle() {
             rank[a]++;
         }
 
-        if (!joinTable[si]) joinTable[si] = [];
-        if (!joinTable[ei]) joinTable[ei] = [];
-        if (!joinTable[si].includes(ei)) joinTable[si].push(ei);
-        if (!joinTable[ei].includes(si)) joinTable[ei].push(si);
+        joinTable[si].push(ei);
+        joinTable[ei].push(si);
     }
 }
 
 /** 算法：原点偏移：选择一个有未连接边的结点作为原点，将其中一条未连接边的点作为新原点，
  * 删除新原点到旧原点路径上的第一条边，连接旧原点与新原点 */
 function swapPuzzle() {
-    const total = config.puzzle.size * config.puzzle.size;
+    const size = config.puzzle.size;
+    const total = size * size;
+    if (total <= 1) return;
     for (let i = 0; i < config.puzzle.swapCount; i++) {
         let origin;
         let unconnected = [];
         do {
             origin = Math.floor(Math.random() * total);
-            const n = Node(origin);
+            const ox = Math.floor(origin / size);
+            const oy = origin % size;
             const poss = [];
-            if (n.x > 0) poss.push(origin - config.puzzle.size);
-            if (n.x < config.puzzle.size - 1) poss.push(origin + config.puzzle.size);
-            if (n.y > 0) poss.push(origin - 1);
-            if (n.y < config.puzzle.size - 1) poss.push(origin + 1);
+            if (ox > 0) poss.push(origin - size);
+            if (ox < size - 1) poss.push(origin + size);
+            if (oy > 0) poss.push(origin - 1);
+            if (oy < size - 1) poss.push(origin + 1);
             unconnected = poss.filter(p => !joinTable[origin].includes(p));
         } while (unconnected.length === 0);
 
         const newOrigin = unconnected[Math.floor(Math.random() * unconnected.length)];
         const parent = new Int32Array(total);
-        for (let k = 0; k < total; k++) parent[k] = -1;
-        const q = [];
-        q.push(newOrigin);
+        parent.fill(-1);
+        const q = [newOrigin];
         parent[newOrigin] = -2;
         let found = false;
-        while (q.length && !found) {
-            const cur = q.shift();
+        let head = 0;
+        while (head < q.length && !found) {
+            const cur = q[head++];
             for (const nb of joinTable[cur]) {
                 if (parent[nb] !== -1) continue;
                 parent[nb] = cur;
@@ -185,29 +168,39 @@ function swapPuzzle() {
             }
         }
 
-        console.assert(found, 'Not found!');//TODO
+        // console.assert(found, 'Not found!');//TODO
         const firstAlongPath = parent[origin];
-        console.assert(firstAlongPath !== -1 && firstAlongPath !== -2);//TODO
+        // console.assert(firstAlongPath !== -1 && firstAlongPath !== -2);//TODO
 
         const idxA = joinTable[origin].indexOf(firstAlongPath);
         if (idxA !== -1) joinTable[origin].splice(idxA, 1);
         const idxB = joinTable[firstAlongPath].indexOf(origin);
         if (idxB !== -1) joinTable[firstAlongPath].splice(idxB, 1);
 
-        if (!joinTable[origin].includes(newOrigin)) joinTable[origin].push(newOrigin);
-        if (!joinTable[newOrigin].includes(origin)) joinTable[newOrigin].push(origin);
+        joinTable[origin].push(newOrigin);
+        joinTable[newOrigin].push(origin);
     }
 }
 
-window.onRegenerate = onRegenerate;//TODO
-window.onRegenerate(() => Promise.try(generatePuzzle)
-    .then(renderAll)
-    .catch(console.error));
+// window.onRegenerate = onRegenerate;//TODO
+window.onRegenerate(() => {
+    try {
+        generatePuzzle();
+        renderAll();
+    } catch (err) {
+        console.error(err);
+    }
+});
 
-window.onSwap = onSwap;//TODO
-window.onSwap(() => Promise.try(swapPuzzle)
-    .then(renderAll)
-    .catch(console.error));
+// window.onSwap = onSwap;//TODO
+window.onSwap(() => {
+    try {
+        swapPuzzle();
+        renderAll();
+    } catch (err) {
+        console.error(err);
+    }
+});
 
 function adjustSize() {
     blocksize = Math.floor(

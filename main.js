@@ -18,12 +18,8 @@ try {
         if (config.openDevTools)
             win.webContents.openDevTools();
 
-        win.webContents.on('console-message', (event, level, message, line, sourceId) => {
-            if (level && typeof level === 'object') {
-                console.log(`Renderer [${level.level}]: ${level.message} (${level.sourceId}:${level.lineNumber})`);
-            } else {
-                console.log(`Renderer [${level}]: ${message} (${sourceId}:${line})`);
-            }
+        win.webContents.on('console-message', (event) => {
+            console.log(`Renderer [${event.level}] (${event.sourceId}:${event.lineNumber}): ${event.message}`);
         });
 
         win.on('closed', () => win = null);
