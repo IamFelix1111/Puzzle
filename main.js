@@ -37,13 +37,8 @@ try {
                     win.webContents.send('regenerate');
                 },
             },
-            {
-                label: 'Swap',
-                click() {
-                    win.webContents.send('swap');
-                },
-            },
         ];
+        window._ = template[0].click;//TODO
         Menu.setApplicationMenu(Menu.buildFromTemplate(template));
     }
 

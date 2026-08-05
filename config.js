@@ -21,10 +21,10 @@ if (typeof window !== 'undefined') window.config = {
     puzzle: {
         height: 20,
         width: 20,
-        swapCount: 5,
-        swapInterval: 2000,
-        swapAnimation: {
-            duration: 1000,
+        swap: {
+            count: 10,
+            interval: 1000,
+            duration: 500,
         },
     },
     render: {
