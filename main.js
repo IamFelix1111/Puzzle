@@ -9,7 +9,7 @@ try {
 
         if (config.removeMenu)
             try {
-                win.removeMenu.bind(win);
+                win.removeMenu();
             }
             catch (err) {
                 console.error(err);
@@ -38,7 +38,6 @@ try {
                 },
             },
         ];
-        window._ = template[0].click;//TODO
         Menu.setApplicationMenu(Menu.buildFromTemplate(template));
     }
 

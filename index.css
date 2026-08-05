@@ -11,6 +11,10 @@ body {
     justify-content: center;
 }
 
-canvas {
+#mazeCanvas {
     display: block;
+}
+
+#prevCanvas {
+    display: none;
 }

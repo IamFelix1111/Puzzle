@@ -17,6 +17,9 @@ if (typeof module !== 'undefined') module.exports = {
 if (typeof window !== 'undefined') window.config = {
     canvas: {
         id: 'mazeCanvas',
+        prev: {
+            id: 'prevCanvas',
+        }
     },
     puzzle: {
         height: 20,
@@ -24,7 +27,9 @@ if (typeof window !== 'undefined') window.config = {
         swap: {
             count: 10,
             interval: 1000,
-            duration: 500,
+            animation: {
+                duration: 500,
+            },
         },
     },
     render: {

@@ -3,6 +3,7 @@ let canvas;
 let ctx;
 let blocksize;
 let joinTable;
+let prevCanvas;
 
 function renderAll() {
     ctx.fillStyle = config.render.backgroundColor;
@@ -65,7 +66,6 @@ function renderAll() {
 /** 计算连接 (x0,y0)-(nx,ny) 两个格子的通道线段（两条相邻边共享墙的开口位置），
  * 返回 [起点, 终点]。要求 start < end（左上格在前），否则交换。 */
 function channelSegment(x0, y0, nx, ny) {
-    window._ = ny;
     const half = blocksize / 2;
     const lineWidth = config.render.lineWidth;
     if (x0 === nx)
@@ -77,6 +77,33 @@ function channelSegment(x0, y0, nx, ny) {
         [y0 * blocksize + half + lineWidth, x0 * blocksize + half + blocksize],
         [y0 * blocksize + half + blocksize - lineWidth, x0 * blocksize + half + blocksize],
     ];
+}
+
+/** 返回节点 a 到 b 的单位方向（行/列差） */
+function neighborDir(a, b) {
+    const width = config.puzzle.width;
+    return {
+        dx: Math.sign(Math.floor(b / width) - Math.floor(a / width)),
+        dy: Math.sign((b % width) - (a % width)),
+    };
+}
+
+function midPoint(seg) {
+    return {
+        x: (seg[0][0] + seg[1][0]) / 2,
+        y: (seg[0][1] + seg[1][1]) / 2,
+    };
+}
+
+function lerp(a, b, t) {
+    return a + (b - a) * t;
+}
+
+function lerpAngle(a0, a1, t) {
+    let d = a1 - a0;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    return a0 + d * t;
 }
 
 function generatePuzzle() {
@@ -152,6 +179,12 @@ function swapPuzzle() {
     const swaps = [];
     const usedNodes = new Set();
     if (total <= 1) return swaps;
+    // BFS 工作数组只在首次分配：parent 存父指针，stamp 存访问代次，
+    // 每轮用递增的 gen 标记已访问，无需重新分配 Int32Array 或 fill 清零
+    const parent = new Int32Array(total);
+    const stamp = new Int32Array(total);
+    const queue = [];
+    let gen = 0;
     for (let i = 0; i < config.puzzle.swap.count; i++) {
         let swap;
         for (let attempt = 0; attempt < total * 8; attempt++) {
@@ -176,19 +209,20 @@ function swapPuzzle() {
             if (free.length === 0) continue;
             const origin = free[Math.floor(Math.random() * free.length)];
 
-            const parent = new Int32Array(total);
-            parent.fill(-1);
-            const q = [newOrigin];
-            parent[newOrigin] = -2;
+            gen++;
+            queue.length = 0;
+            queue.push(newOrigin);
+            stamp[newOrigin] = gen;
             let found = false;
             let head = 0;
-            while (head < q.length && !found) {
-                const cur = q[head++];
+            while (head < queue.length && !found) {
+                const cur = queue[head++];
                 for (const nb of joinTable[cur]) {
-                    if (parent[nb] !== -1) continue;
+                    if (stamp[nb] === gen) continue;
+                    stamp[nb] = gen;
                     parent[nb] = cur;
                     if (nb === origin) { found = true; break; }
-                    q.push(nb);
+                    queue.push(nb);
                 }
             }
             if (!found) continue;
@@ -240,14 +274,6 @@ function prepareAnimation(swap) {
     const width = config.puzzle.width;
     const ox = Math.floor(origin / width), oy = origin % width;
 
-    function neighborDir(a, b) {
-        const width = config.puzzle.width;
-        return {
-            dx: Math.sign(Math.floor(b / width) - Math.floor(a / width)),
-            dy: Math.sign((b % width) - (a % width)),
-        };
-    }
-
     const d1 = neighborDir(origin, firstAlongPath);
     const d2 = neighborDir(origin, newOrigin);
     const type = (d1.dx === -d2.dx && d1.dy === -d2.dy) ? 'translate' : 'rotate';
@@ -263,13 +289,6 @@ function prepareAnimation(swap) {
         pivotY = (ox + 1) * blocksize;
     }
 
-    function midPoint(seg) {
-        return {
-            x: (seg[0][0] + seg[1][0]) / 2,
-            y: (seg[0][1] + seg[1][1]) / 2,
-        };
-    }
-
     const segFrom = edgeSegment(origin, newOrigin);
     const segTo = edgeSegment(origin, firstAlongPath);
     const cFrom = midPoint(segFrom);
@@ -282,17 +301,6 @@ function prepareAnimation(swap) {
 
 /** 按进度 t 绘制一条移动中的墙片 */
 function drawWall(a, t) {
-    function lerp(a, b, t) {
-        return a + (b - a) * t;
-    }
-
-    function lerpAngle(a0, a1, t) {
-        let d = a1 - a0;
-        while (d > Math.PI) d -= 2 * Math.PI;
-        while (d < -Math.PI) d += 2 * Math.PI;
-        return a0 + d * t;
-    }
-
     const halfLen = (blocksize - 2 * config.render.lineWidth) / 2;
     let cx, cy, angle;
     if (a.type === 'rotate') {
@@ -315,9 +323,9 @@ function drawWall(a, t) {
 }
 
 /** 绘制 swap 产生的变化：所有墙片移动动画并行播放。
- * prevCanvas 是动画前画面；其 origin 的两条相关边被擦成开口（既无新增的墙也无删除的墙），
+ * prevCanvas（全局）是动画前画面；其 origin 的两条相关边被擦成开口（既无新增的墙也无删除的墙），
  * 每帧恢复该画面并叠加移动的墙片，动画结束后渲染最终状态。 */
-function renderSwapDiffs(swaps, prevCanvas) {
+function renderSwapDiffs(swaps) {
     if (swaps.length === 0) return;
     const anim = config.puzzle.swap.animation;
     if (!anim || anim.duration <= 0) {
@@ -356,7 +364,6 @@ function renderSwapDiffs(swaps, prevCanvas) {
     requestAnimationFrame(frame);
 }
 
-window.onRegenerate = onRegenerate;//TODO
 window.onRegenerate(function onRegenerate() {
     try {
         generatePuzzle();
@@ -388,24 +395,24 @@ window.onload = function onload() {
     canvas = document.getElementById(config.canvas.id);
     ctx = canvas.getContext('2d');
     document.body.style.backgroundColor = config.render.backgroundColor;
+    const anim = config.puzzle.swap.animation;
+    if (anim && anim.duration > 0)
+        prevCanvas = document.getElementById(config.canvas.prev.id);
     adjustSize();
     generatePuzzle();
     renderAll();
-    const interval = config.puzzle.swap.interval;
+    const animCfg = config.puzzle.swap.animation;
+    const interval = (animCfg && animCfg.interval) || config.puzzle.swap.interval;
     if (interval > 0)
         setInterval(() => {
             try {
-                const anim = config.puzzle.swap.animation;
-                let prev = null;
-
                 if (anim && anim.duration > 0) {
-                    prev = document.createElement('canvas');
-                    prev.width = canvas.width;
-                    prev.height = canvas.height;
-                    prev.getContext('2d').drawImage(canvas, 0, 0);
+                    prevCanvas.width = canvas.width;
+                    prevCanvas.height = canvas.height;
+                    prevCanvas.getContext('2d').drawImage(canvas, 0, 0);
                 }
 
-                renderSwapDiffs(swapPuzzle(), prev);
+                renderSwapDiffs(swapPuzzle());
             } catch (err) {
                 console.error(err);
             }
