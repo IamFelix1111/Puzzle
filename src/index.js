@@ -1,5 +1,13 @@
+if (typeof regenerateButton === 'undefined')
+    regenerateButton = {
+        addEventListener(type, listener) {
+            console.error(`regenerateButton is not defined. regenerateButton.addEventListener(${type}, ${listener}) called.`);
+        }
+    };
+
 regenerateButton.addEventListener('click', function onRegenerate() {
     try {
+        cancelAnim();
         generatePuzzle();
         renderAll();
     } catch (err) {

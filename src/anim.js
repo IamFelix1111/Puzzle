@@ -1,4 +1,12 @@
 let prevCanvas;
+let animGen = 0;
+let activeAnimation = null;
+
+/** 停止当前动画并标记后续帧失效。用于重新生成（谜题完全改变）。 */
+function cancelAnim() {
+    animGen++;
+    activeAnimation = null;
+}
 
 /** 返回节点 a 到 b 的单位方向（行/列差） */
 function neighborDir(a, b) {
@@ -84,46 +92,76 @@ function drawWall(a, t) {
     ctx.lineTo(cx + halfLen * Math.cos(angle), cy + halfLen * Math.sin(angle));
 }
 
-/** 绘制 swap 产生的变化：所有墙片移动动画并行播放。
- * prevCanvas（全局）是动画前画面；其 origin 的两条相关边被擦成开口（既无新增的墙也无删除的墙），
- * 每帧恢复该画面并叠加移动的墙片，动画结束后渲染最终状态。 */
-function renderSwapDiffs(swaps) {
+/** 渲染并快照"基准帧"：完整迷宫，但把本次 swap 涉及的两条边都打开。
+ * swap 后 newOrigin 边已打开，而 firstAlongPath 边已闭合（墙片最终要堵住它）。
+ * 基准帧需要两条边都处于打开状态：墙片在动画中从 newOrigin 移向 firstAlongPath。
+ * 因此临时把 firstAlongPath 边加入 joinTable 使其渲染为开口，渲染完立即恢复。 */
+function snapshotBaseFrame(swaps) {
+    const added = [];
+    for (const s of swaps) {
+        const a = s.origin, b = s.firstAlongPath;
+        joinTable[a].push(b);
+        joinTable[b].push(a);
+        added.push([a, b]);
+    }
+    try {
+        renderAll();
+    } finally {
+        for (const [a, b] of added) {
+            joinTable[a].splice(joinTable[a].indexOf(b), 1);
+            joinTable[b].splice(joinTable[b].indexOf(a), 1);
+        }
+    }
+    prevCanvas.width = canvas.width;
+    prevCanvas.height = canvas.height;
+    prevCanvas.getContext('2d').drawImage(canvas, 0, 0);
+}
+
+/** 开始播放一次 swap 的动画。 */
+function startAnimation(swaps) {
     if (swaps.length === 0) return;
     const anim = config.puzzle.swap.animation;
     if (!anim || anim.duration <= 0) {
         renderAll();
         return;
     }
-    const offCtx = prevCanvas.getContext('2d');
-    offCtx.strokeStyle = config.render.backgroundColor;
-    offCtx.lineWidth = config.render.lineWidth;
-    offCtx.lineCap = 'square';
-    offCtx.lineJoin = 'miter';
-    offCtx.beginPath();
-    for (const s of swaps)
-        for (const b of [s.newOrigin, s.firstAlongPath]) {
-            const [[x1, y1], [x2, y2]] = edgeSegment(s.origin, b);
-            offCtx.moveTo(x1, y1);
-            offCtx.lineTo(x2, y2);
-        }
-    offCtx.stroke();
-
-    const anims = swaps.map(prepareAnimation);
-    const duration = anim.duration;
-    const start = performance.now();
+    snapshotBaseFrame(swaps);
+    activeAnimation = {
+        swaps,
+        anims: swaps.map(prepareAnimation),
+        duration: anim.duration,
+        start: performance.now(),
+    };
+    const gen = ++animGen;
     function frame(now) {
-        const t = Math.min(1, (now - start) / duration);
+        if (gen !== animGen) return;
+        const a = activeAnimation;
+        const t = Math.min(1, (now - a.start) / a.duration);
         ctx.drawImage(prevCanvas, 0, 0);
         ctx.strokeStyle = config.render.lineColor;
         ctx.beginPath();
-        for (const a of anims) drawWall(a, t);
+        for (const w of a.anims) drawWall(w, t);
         ctx.stroke();
-        if (t < 1)
+        if (t < 1) {
             requestAnimationFrame(frame);
-        else
+        } else {
+            activeAnimation = null;
             renderAll();
+        }
     }
     requestAnimationFrame(frame);
+}
+
+/** 窗口大小改变后：按新尺寸重建基准帧并重算动画几何，
+ * 保持当前进度 t 不变继续播放；无动画时直接重绘。 */
+function rePrepareAnimation() {
+    const a = activeAnimation;
+    if (!a) {
+        renderAll();
+        return;
+    }
+    snapshotBaseFrame(a.swaps);
+    a.anims = a.swaps.map(prepareAnimation);
 }
 
 function initAnim() {
@@ -134,13 +172,7 @@ function initAnim() {
     if (interval > 0)
         setInterval(() => {
             try {
-                if (anim && anim.duration > 0) {
-                    prevCanvas.width = canvas.width;
-                    prevCanvas.height = canvas.height;
-                    prevCanvas.getContext('2d').drawImage(canvas, 0, 0);
-                }
-
-                renderSwapDiffs(swapPuzzle());
+                startAnimation(swapPuzzle());
             } catch (err) {
                 console.error(err);
             }

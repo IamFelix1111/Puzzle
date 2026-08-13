@@ -5,6 +5,8 @@ if (typeof module !== 'undefined') module.exports = {
     browser: {
         width: 630,
         height: 630,
+        minWidth: 210,
+        minHeight: 210,
         useContentSize: true,
         webPreferences: {
             preload: require('path').join(__dirname, 'preload.js'),

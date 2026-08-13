@@ -92,18 +92,25 @@ function edgeSegment(a, b) {
 function adjustSize() {
     const width = config.puzzle.width;
     const height = config.puzzle.height;
-    blocksize = Math.floor(
+    // 墙线须落在像素网格上才能被背景色完全擦除：
+    // 线宽为偶数时墙中心应在整数坐标（blocksize 取偶）；
+    // 线宽为奇数时墙中心应在半像素坐标（blocksize 取奇）。
+    const parity = config.render.lineWidth % 2;
+    let newBlocksize = Math.floor(
         Math.min(
             innerWidth / (width + 1),
-            innerHeight / (height + 1))
-        / 2) * 2;
+            innerHeight / (height + 1)));
+    if (newBlocksize % 2 !== parity) newBlocksize -= 1;
+    if (newBlocksize === blocksize) return false;
+    blocksize = newBlocksize;
     canvas.width = blocksize * (width + 1);
     canvas.height = blocksize * (height + 1);
+    return true;
 }
 
 window.addEventListener('resize', function onresize() {
-    adjustSize();
-    renderAll();
+    if (adjustSize())
+        rePrepareAnimation();
 });
 
 function initRender() {
