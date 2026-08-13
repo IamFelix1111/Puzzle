@@ -8,43 +8,30 @@ try {
         win = new BrowserWindow(config.browser);
 
         if (config.removeMenu)
-            try {
-                win.removeMenu();
-            }
-            catch (err) {
-                console.error(err);
-            }
+            win.removeMenu();
 
         win.loadFile(config.filepath)
-            .then(() => console.log('File loaded successfully.'))
             .catch(console.error);
 
         if (config.openDevTools)
             win.webContents.openDevTools();
 
-        win.webContents.on('console-message', (event) => {
-            console.log(`Renderer [${event.level}] (${event.sourceId}:${event.lineNumber}): ${event.message}`);
-        });
+        win.webContents.on('console-message', event =>
+            console.log(`Renderer [${event.level}] (${event.sourceId}:${event.lineNumber}): ${event.message}`)
+        );
 
         win.on('closed', () => win = null);
-    }
 
-    function createMenu() {
-        const template = [
-            {
-                label: 'Regenerate',
-                click() {
-                    win.webContents.send('regenerate');
-                },
-            },
-        ];
-        Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+        Menu.setApplicationMenu(
+            Menu.buildFromTemplate(
+                config.menu(win.webContents)
+            )
+        );
     }
 
     app.whenReady()
         .then(() =>
             createWindow()
-                .then(createMenu)
                 .catch(console.error))
         .catch(console.error);
 
@@ -55,7 +42,6 @@ try {
     app.on('activate', function onactivate() {
         if (BrowserWindow.getAllWindows().length === 0)
             createWindow()
-                .then(createMenu)
                 .catch(console.error);
     });
 }

@@ -1,5 +1,5 @@
 if (typeof module !== 'undefined') module.exports = {
-    filepath: 'index.html',
+    filepath: 'src/index.html',
     removeMenu: false,
     openDevTools: true,
     browser: {
@@ -12,9 +12,17 @@ if (typeof module !== 'undefined') module.exports = {
             contextIsolation: true,
         },
     },
+    menu: (webContents) => [
+        {
+            label: 'Regenerate',
+            click() {
+                webContents.send('regenerate');
+            },
+        },
+    ]
 };
 
-if (typeof window !== 'undefined') window.config = {
+const config = {
     canvas: {
         id: 'mazeCanvas',
         prev: {
