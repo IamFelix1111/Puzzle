@@ -11,6 +11,7 @@ try {
             win.removeMenu();
 
         win.loadFile(config.filepath)
+        // win.loadURL(config.urlPath)
             .catch(console.error);
 
         if (config.openDevTools)

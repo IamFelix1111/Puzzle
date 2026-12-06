@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Puzzle</title>
+  <rect width="64" height="64" rx="14" fill="#111111"/>
+  <rect x=".5" y=".5" width="63" height="63" rx="13.5" fill="none" stroke="#2c2c2c"/>
+  <g fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="8" y="8" width="48" height="48"/>
+    <path d="M20 8v24M44 32h12M20 56v-12h12v-24h12"/>
+  </g>
+  <!-- 正在转动的一段墙：绕角点 (44,44) 从右下格子的左边转到上边；转前、转后都是完美迷宫 -->
+  <path d="M44 52.5L52.5 44" fill="none" stroke="#38a5ff" stroke-width="4" stroke-linecap="round"/>
+  <!-- 左上角的玩家圆点 -->
+  <circle cx="14" cy="14" r="4.2" fill="#ffb020"/>
+</svg>
