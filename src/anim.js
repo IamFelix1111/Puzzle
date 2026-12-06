@@ -105,7 +105,7 @@ function snapshotBaseFrame(swaps) {
         added.push([a, b]);
     }
     try {
-        renderAll();
+        renderAll(false); // 基准帧不画圆点：动画帧在其上叠画，保证圆点位于墙片之上
     } finally {
         for (const [a, b] of added) {
             joinTable[a].splice(joinTable[a].indexOf(b), 1);
@@ -142,6 +142,7 @@ function startAnimation(swaps) {
         ctx.beginPath();
         for (const w of a.anims) drawWall(w, t);
         ctx.stroke();
+        renderDot();
         if (t < 1) {
             requestAnimationFrame(frame);
         } else {

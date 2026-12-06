@@ -42,6 +42,11 @@ const config = {
             },
         },
     },
+    player: {
+        start: 0,
+        color: 'black',
+        radius: 0.25,
+    },
     render: {
         backgroundColor: 'white',
         lineColor: 'black',

@@ -2,7 +2,7 @@ let canvas;
 let ctx;
 let blocksize;
 
-function renderAll() {
+function renderAll(drawDot = true) {
     ctx.fillStyle = config.render.backgroundColor;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -58,6 +58,9 @@ function renderAll() {
     }
 
     ctx.stroke();
+
+    if (drawDot)
+        renderDot();
 }
 
 /** 计算连接 (x0,y0)-(nx,ny) 两个格子的通道线段（两条相邻边共享墙的开口位置），

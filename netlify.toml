@@ -1,0 +1,7 @@
+[build]
+  command = "mkdir -p site && cp -r src/. site/ && cp config.js site/ && sed -i 's#\"\\.\\./config\\.js\"#\"config.js\"#' site/index.html"
+  publish = "site"
+
+[build.environment]
+  # Electron is a desktop-only dev dependency: skip its binary download if Netlify installs dependencies.
+  ELECTRON_SKIP_BINARY_DOWNLOAD = "1"

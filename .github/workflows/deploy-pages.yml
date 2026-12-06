@@ -1,0 +1,51 @@
+# Deploys the renderer (src/ + config.js) to this repository's GitHub Pages:
+# https://iamfelix1111.github.io/Puzzle/  (project pages, no site-repo push)
+# Requires a one-time Settings > Pages > Build and deployment > Source: GitHub Actions.
+name: Deploy static content to Pages
+
+on:
+  push:
+    branches: ["master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # index.html loads ../config.js because config.js is shared with the
+      # Electron main process; the deployed copy keeps everything in one
+      # directory. The grep fails the build if index.html stops matching.
+      - name: Assemble site
+        run: |
+          mkdir site
+          cp -r src/. site/
+          cp config.js site/
+          sed -i 's#"\.\./config\.js"#"config.js"#' site/index.html
+          grep -q 'src="config.js"' site/index.html
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: 'site'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
