@@ -46,6 +46,10 @@ const config = {
         start: 0,
         color: 'black',
         radius: 0.25,
+        // 单次移动的滑动时长（毫秒，0 为瞬移）；按住不放连续移动时取两次移动的间隔
+        moveDuration: 100,
+        // 保护半径（格）：与玩家所在格的行、列偏移都不超过它的格子不会出现在 swap 中
+        protectRadius: 2,
     },
     render: {
         backgroundColor: 'white',

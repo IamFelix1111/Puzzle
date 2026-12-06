@@ -10,7 +10,9 @@ A maze whose walls keep moving. An Electron app that also runs in a browser.
   stays a perfect maze — every cell reachable, exactly one path between any
   two — but the path you were about to take may be gone.
 - You are a black dot starting at the top-left corner. Walls cannot be
-  crossed, and they move while you think.
+  crossed, and they move while you think — but never in the 5 × 5 block of
+  cells around you. Each move is a short glide; hold a key and the glides
+  join into one continuous slide.
 
 ## Controls
 
@@ -66,6 +68,8 @@ Everything is tuned in `config.js`.
 | `player.start` | `0` | Start cell, `row * width + col` |
 | `player.color` | `'black'` | Dot color |
 | `player.radius` | `0.25` | Dot radius, as a fraction of the cell size |
+| `player.moveDuration` | `100` | Glide time of one move in ms (`0` moves instantly); while a key is held, the interval between two moves instead |
+| `player.protectRadius` | `2` | Cells whose row and column are both within this distance of the dot never take part in a swap |
 | `render.backgroundColor` | `'white'` | Background color |
 | `render.lineColor` | `'black'` | Wall color |
 | `render.lineWidth` | `2` | Wall thickness in px |

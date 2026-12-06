@@ -66,7 +66,8 @@ function generatePuzzle() {
  * 选择一个有未连接边的结点作为新原点，
  * 将其中一条未连接边的点作为旧原点，
  * 删除新原点到旧原点路径上的第一条边，
- * 连接旧原点与新原点 */
+ * 连接旧原点与新原点。
+ * 玩家附近的格子（isNearPlayer）不会作为 origin、newOrigin 或 firstAlongPath 出现。 */
 function swapPuzzle() {
     const width = config.puzzle.width;
     const total = config.puzzle.height * width;
@@ -84,7 +85,7 @@ function swapPuzzle() {
             let unconnected = [];
             for (let k = 0; k < total; k++) {
                 newOrigin = Math.floor(Math.random() * total);
-                if (usedNodes.has(newOrigin)) continue;
+                if (usedNodes.has(newOrigin) || isNearPlayer(newOrigin)) continue;
                 const ox = Math.floor(newOrigin / width);
                 const oy = newOrigin % width;
                 const poss = [];
@@ -97,7 +98,7 @@ function swapPuzzle() {
             }
             if (unconnected.length === 0) continue;
 
-            const free = unconnected.filter(p => !usedNodes.has(p));
+            const free = unconnected.filter(p => !usedNodes.has(p) && !isNearPlayer(p));
             if (free.length === 0) continue;
             const origin = free[Math.floor(Math.random() * free.length)];
 
@@ -120,7 +121,7 @@ function swapPuzzle() {
             if (!found) continue;
 
             const firstAlongPath = parent[origin];
-            if (usedNodes.has(firstAlongPath)) continue;
+            if (usedNodes.has(firstAlongPath) || isNearPlayer(firstAlongPath)) continue;
 
             swap = { origin, newOrigin, firstAlongPath };
             break;
