@@ -1,7 +1,7 @@
 if (typeof regenerateButton === 'undefined')
     regenerateButton = {
         addEventListener(type, listener) {
-            console.error(`regenerateButton is not defined. regenerateButton.addEventListener(${type}, ${listener}) called.`);
+            console.warn(`regenerateButton is not defined. regenerateButton.addEventListener(${type}, ${listener}) called.`);
         }
     };
 
