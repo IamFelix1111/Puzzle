@@ -118,7 +118,9 @@ window.addEventListener('resize', function onresize() {
 
 function initRender() {
     canvas = document.getElementById(config.canvas.id);
-    ctx = canvas.getContext('2d');
+    // 强制软件渲染（willReadFrequently 让画布留在内存里）：Firefox 的 GPU 加速画布
+    // 会把一次描边里的多条线段画长半像素，用背景色擦除通道时会啃掉格点方块，留下灰点。
+    ctx = canvas.getContext('2d', { willReadFrequently: true });
     document.body.style.backgroundColor = config.render.backgroundColor;
     adjustSize();
     renderAll();
