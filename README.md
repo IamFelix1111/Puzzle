@@ -52,8 +52,13 @@ main.js      Electron main process: window and Regenerate menu
 preload.js   Exposes the Regenerate action to the page via contextBridge
 config.js    All settings, shared by the main process and the page
 src/         The page: maze.js (generation and wall swaps), render.js,
-             anim.js (wall animation), player.js (the dot), index.js (wiring)
+             anim.js (wall animation), player.js (the dot), index.js (wiring);
+             icon.svg is the app icon, icon.png a raster copy of it
 ```
+
+`icon.svg` is the favicon of the page (with `icon.png` as a fallback for
+browsers without SVG favicon support) and, as the PNG, the Electron window
+icon, since Electron's `nativeImage` cannot load SVG.
 
 ## Configuration
 

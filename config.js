@@ -2,13 +2,14 @@ if (typeof module !== 'undefined') module.exports = {
     filepath: 'src/index.html',
     // urlPath: 'https://puzzle-iamfelix1111.netlify.app/',
     removeMenu: false,
-    openDevTools: true,
+    openDevTools: false,
     browser: {
         width: 630,
         height: 630,
         minWidth: 210,
         minHeight: 210,
         useContentSize: true,
+        icon: require('path').join(__dirname, 'src', 'icon.png'),
         webPreferences: {
             preload: require('path').join(__dirname, 'preload.js'),
             nodeIntegration: false,
@@ -47,9 +48,7 @@ const config = {
         start: 0,
         color: 'black',
         radius: 0.25,
-        // 单次移动的滑动时长（毫秒，0 为瞬移）；按住不放连续移动时取两次移动的间隔
         moveDuration: 100,
-        // 保护半径（格）：与玩家所在格的行、列偏移都不超过它的格子不会出现在 swap 中
         protectRadius: 2,
     },
     render: {
