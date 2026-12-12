@@ -39,6 +39,12 @@ The renderer is plain HTML and Canvas and works without Electron: open
 `src/index.html` in a browser. There is no `Regenerate` menu there — reload the
 page for a new maze.
 
+The same build is online at <https://iamfelix1111.github.io/Puzzle/> and at
+<https://swapping-puzzle.netlify.app/>. `src/manifest.webmanifest` makes it
+installable as a progressive web app: in a browser that can install web apps
+(Chrome, Edge, …), open the game and choose *Install* or *Add to Home screen*.
+There is no service worker, so the game still needs the network to load.
+
 `.github/workflows/deploy-pages.yml` publishes this web build to GitHub Pages
 on every push to `master`, and `netlify.toml` does the same for Netlify
 builds. Both copy `src/` and `config.js` into a single `site/` directory
@@ -58,7 +64,9 @@ src/         The page: maze.js (generation and wall swaps), render.js,
 
 `icon.svg` is the favicon of the page (with `icon.png` as a fallback for
 browsers without SVG favicon support) and, as the PNG, the Electron window
-icon, since Electron's `nativeImage` cannot load SVG.
+icon, since Electron's `nativeImage` cannot load SVG. `icon-192.png`,
+`icon-512.png` and `icon-maskable-512.png` are raster copies of the same
+drawing for the web app manifest, `manifest.webmanifest`.
 
 ## Configuration
 

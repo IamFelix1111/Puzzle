@@ -1,6 +1,6 @@
 if (typeof module !== 'undefined') module.exports = {
     filepath: 'src/index.html',
-    // urlPath: 'https://puzzle-iamfelix1111.netlify.app/',
+    // urlPath: 'https://swapping-puzzle.netlify.app/',
     removeMenu: false,
     openDevTools: false,
     browser: {
